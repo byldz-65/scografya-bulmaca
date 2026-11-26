@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siyasi Coğrafya Bulmacası</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sınıf için canlı ama derli toplu bir atlas oyunu
+   IDEA: eski bir duvar haritası; bulmaca okyanusta kıta gibi duruyor
+   PICTURE: bulmaca ızgarasının kendisi, derin deniz mavisinde
+   COLOUR and TYPE: deniz mavisi, beyaz kara, mercan vurgu; Archivo + Inter
+   LAYOUT: başlık, ızgara solda, ipuçları sağda; dar ekranda üst üste */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f9,#0a1520);--ink:light-dark(#0f2233,#e6eef4);--sea:light-dark(#0e3a5b,#0b2c45);--cell:#ffffff;--cellink:#0f2233;--acc:#ff6b4a;--word:#ffe1a8;--muted:light-dark(#4f6475,#9db1c1);--line:light-dark(#d8e1e8,#1f3446);--panel:light-dark(#ffffff,#102131);--ok:#1f9d6b;--bad:#d7263d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px) 18px}
+h1{font:800 clamp(28px,4.4vw,46px)/1.05 Archivo,sans-serif;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;max-width:66ch;color:#cfe0ec}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.stat{font:600 15px Archivo,sans-serif;background:rgba(255,255,255,.12);padding:8px 12px;border-radius:8px;white-space:nowrap}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d08}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);padding:clamp(18px,3vw,36px) max(5vw,16px);max-width:1340px;margin:0 auto}
+.board{background:var(--sea);border-radius:14px;padding:clamp(8px,1.6vw,18px);align-self:start;position:sticky;top:12px}
+.cur{color:#fff;font:600 15px Inter,sans-serif;min-height:48px;margin:2px 4px 10px;display:flex;gap:10px;align-items:flex-start}
+.cur b{background:var(--acc);color:#1a0d08;border-radius:6px;padding:1px 8px;white-space:nowrap;font-family:Archivo}
+#grid{display:grid;gap:2px;width:100%;user-select:none}
+.c{aspect-ratio:1;position:relative;border-radius:2px}
+.c.on{background:var(--cell);cursor:pointer;box-shadow:inset 0 -2px 0 rgba(14,58,91,.18)}
+.c.on.w{background:var(--word)}.c.on.f{background:var(--acc)}
+.c.on.bad .l{color:var(--bad)}.c.on.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+.c.on.rev .l{color:#2a6fb0}
+.n{position:absolute;top:1px;left:2px;font:600 clamp(6px,.85vw,10px)/1 Inter,sans-serif;color:#365066}
+.l{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(10px,1.9vw,22px)/1 Archivo,sans-serif;color:var(--cellink);padding-top:8%}
+.done .c.on{background:#c9f0dc}
+.clues{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-content:start}
+h2{font:700 20px Archivo,sans-serif;margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+ol{list-style:none;margin:0;padding:0}
+li{padding:8px 10px;border-radius:8px;cursor:pointer;display:grid;grid-template-columns:2.2em 1fr;font-size:15px;line-height:1.4}
+li:hover{background:var(--line)}li .k{font:700 15px Archivo,sans-serif;color:var(--muted)}
+li.act{background:var(--word);color:#1a1206}li.act .k{color:#1a1206}
+li.solved{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--ok)}
+.len{color:var(--muted);font-size:13px;white-space:nowrap}li.act .len{color:#5b4a2a}
+#ki{position:fixed;opacity:0;left:-100px;top:0;width:1px;height:1px;font-size:16px}
+#win{display:none;margin:14px 4px 4px;background:#c9f0dc;color:#0d3b28;border-radius:10px;padding:12px 14px;font-weight:600}
+.done #win{display:block}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.board{position:static}}
+@media(max-width:600px){.clues{grid-template-columns:minmax(0,1fr)}#grid{gap:1px}.n{font-size:6px}}
+@media(prefers-reduced-motion:no-preference){.c.on{transition:background .12s}}
+</style></head><body>
+<header>
+<h1>Siyasi Coğrafya Kuramları Bulmacası</h1>
+<p>Kalpgah'tan Dünya Sistemleri'ne, jeopolitik düşüncenin kuramcılarını ve kavramlarını bulun. Bir kareye tıklayıp yazın; aynı kareye yeniden tıklamak yönü değiştirir.</p>
+<div class="bar">
+<span class="stat" id="tm">00:00</span><span class="stat" id="pg">0 / 22 sözcük</span>
+<button class="pri" id="bCheck">Kontrol et</button><button id="bLetter">Harf aç</button><button id="bWord">Sözcüğü aç</button><button id="bAll">Tümünü göster</button><button id="bReset">Sıfırla</button>
+</div>
+</header>
+<main>
+<section class="board" id="board">
+<div class="cur" id="cur"></div>
+<div id="grid"></div>
+<div id="win"></div>
+</section>
+<section>
+<div class="clues"><div><h2>Soldan sağa</h2><ol id="A"></ol></div><div><h2>Yukarıdan aşağıya</h2><ol id="D"></ol></div></div>
+<p class="note">Türkçe karakterler (Ç, İ, Ü) yanıtlarda kullanılır. Klavyede ok tuşlarıyla gezinebilir, Tab ile sonraki ipucuna geçebilirsiniz.</p>
+</section>
+</main>
+<input id="ki" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Harf girişi">
+<script>
+{
+const D={"R": 18, "C": 19, "w": [{"a": "KALPGAH", "r": 1, "c": 1, "d": "A", "n": 2, "q": "Mackinder'e göre Avrasya'nın iç kesimindeki, denizden ulaşılamayan eksen bölge"}, {"a": "FUKUYAMA", "r": 3, "c": 1, "d": "A", "n": 7, "q": "“Tarihin Sonu” tezini ortaya atan düşünür"}, {"a": "RATZEL", "r": 4, "c": 12, "d": "A", "n": 9, "q": "Devleti canlı bir organizmaya benzeten Alman coğrafyacı"}, {"a": "RIMLAND", "r": 7, "c": 0, "d": "A", "n": 12, "q": "Avrasya'yı çevreleyen kıyı kuşağının İngilizce adı (Kenar Kuşak)"}, {"a": "WALLERSTEIN", "r": 9, "c": 4, "d": "A", "n": 15, "q": "Merkez, yarı çevre ve çevre kavramlarıyla Dünya Sistemleri kuramının sahibi"}, {"a": "HUNTINGTON", "r": 12, "c": 9, "d": "A", "n": 18, "q": "Medeniyetler Çatışması tezinin sahibi"}, {"a": "SEVERSKY", "r": 13, "c": 0, "d": "A", "n": 19, "q": "Hava Gücü kuramını savunan Rus asıllı Amerikalı havacı"}, {"a": "MACKINDER", "r": 15, "c": 7, "d": "A", "n": 20, "q": "Kalpgah (Heartland) kuramını 1904'te ortaya atan İngiliz coğrafyacı"}, {"a": "COHEN", "r": 16, "c": 0, "d": "A", "n": 21, "q": "Parçalanma kuşağı (shatterbelt) kavramını jeostratejik bölgelerle işleyen coğrafyacı"}, {"a": "KENNAN", "r": 17, "c": 5, "d": "A", "n": 22, "q": "Çevreleme politikasını “X” makalesiyle öneren Amerikalı diplomat"}, {"a": "MAHAN", "r": 0, "c": 6, "d": "D", "n": 1, "q": "Deniz Gücü kuramıyla bilinen ABD'li amiral"}, {"a": "ÇEVRELEME", "r": 1, "c": 12, "d": "D", "n": 3, "q": "Kennan'ın SSCB'ye karşı önerdiği politika (Containment)"}, {"a": "HARTSHORNE", "r": 1, "c": 14, "d": "D", "n": 4, "q": "Merkezcil ve merkezkaç kuvvetleri öne çıkaran işlevsel yaklaşımın sahibi"}, {"a": "BRZEZINSKI", "r": 1, "c": 16, "d": "D", "n": 5, "q": "“Büyük Satranç Tahtası” kitabında Avrasya'yı merkeze alan stratejist"}, {"a": "HAUSHOFER", "r": 2, "c": 8, "d": "D", "n": 6, "q": "Pan-bölgeler fikrini geliştiren Alman jeopolitikçi"}, {"a": "LEBENSRAUM", "r": 4, "c": 10, "d": "D", "n": 8, "q": "Ratzel'in “hayat sahası” kavramının Almanca karşılığı"}, {"a": "DOMINO", "r": 5, "c": 2, "d": "D", "n": 10, "q": "Bir ülkenin düşmesiyle komşularının da sırayla düşeceğini öne süren Soğuk Savaş kuramı"}, {"a": "DÜNYAADASI", "r": 5, "c": 5, "d": "D", "n": 11, "q": "Mackinder'in Avrasya ile Afrika'nın birleşimine verdiği ad (bitişik yazınız)"}, {"a": "ORGANİK", "r": 8, "c": 18, "d": "D", "n": 13, "q": "Ratzel'in devlet anlayışı: ... devlet kuramı"}, {"a": "JONES", "r": 9, "c": 0, "d": "D", "n": 14, "q": "Fikir-karar-hareket-alan-bölge zincirinden oluşan Birleşik Alan Kuramı'nın sahibi"}, {"a": "KJELLEN", "r": 11, "c": 3, "d": "D", "n": 16, "q": "“Jeopolitik” terimini ilk kez kullanan İsveçli siyaset bilimci"}, {"a": "SPYKMAN", "r": 11, "c": 7, "d": "D", "n": 17, "q": "Kenar Kuşak kuramıyla Mackinder'e karşı çıkan Amerikalı düşünür"}]};
+const R=D.R,C=D.C,W=D.w;
+const cells={},key=(r,c)=>r+','+c;
+W.forEach((w,i)=>{w.id=i;[...w.a].forEach((ch,j)=>{const r=w.d=='A'?w.r:w.r+j,c=w.d=='A'?w.c+j:w.c;const k=key(r,c);cells[k]=cells[k]||{r,c,ans:ch,val:'',words:{}};cells[k].words[w.d]=i;});});
+const grid=document.getElementById('grid'),ki=document.getElementById('ki');
+grid.style.gridTemplateColumns=`repeat(${C},minmax(0,1fr))`;
+const starts={};W.forEach(w=>starts[key(w.r,w.c)]=w.n);
+let h='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=key(r,c);h+=cells[k]?`<div class="c on" data-k="${k}">${starts[k]?`<span class="n">${starts[k]}</span>`:''}<span class="l"></span></div>`:'<div class="c"></div>';}
+grid.innerHTML=h;
+const el={};grid.querySelectorAll('.c.on').forEach(e=>el[e.dataset.k]=e);
+['A','D'].forEach(d=>{document.getElementById(d).innerHTML=W.filter(w=>w.d==d).map(w=>`<li data-i="${w.id}"><span class="k">${w.n}</span><span>${w.q} <span class="len">(${w.a.length})</span></span></li>`).join('');});
+const li={};document.querySelectorAll('li').forEach(e=>{li[e.dataset.i]=e;e.onclick=()=>{selWord(+e.dataset.i);}});
+let pos=null,dir='A',t0=null,tick=null,finished=false;
+const wcells=w=>[...w.a].map((_,j)=>w.d=='A'?key(w.r,w.c+j):key(w.r+j,w.c));
+function curWord(){if(!pos)return null;const cl=cells[pos];return cl.words[dir]!=null?W[cl.words[dir]]:W[cl.words[dir=='A'?'D':'A']];}
+function paint(){Object.values(el).forEach(e=>e.classList.remove('w','f'));Object.values(li).forEach(e=>e.classList.remove('act'));const w=curWord();if(!w)return;dir=w.d;wcells(w).forEach(k=>el[k].classList.add('w'));el[pos].classList.add('f');li[w.id].classList.add('act');
+document.getElementById('cur').innerHTML=`<b>${w.n} ${w.d=='A'?'Soldan sağa':'Aşağı'}</b><span>${w.q}</span>`;}
+function sel(k,toggle){if(toggle&&pos==k){const cl=cells[k];if(cl.words.A!=null&&cl.words.D!=null)dir=dir=='A'?'D':'A';}else if(cells[k].words[dir]==null)dir=dir=='A'?'D':'A';pos=k;paint();focusKi();}
+function selWord(i){const w=W[i];dir=w.d;const ks=wcells(w);pos=ks.find(k=>!cells[k].val)||ks[0];paint();focusKi();li[i].scrollIntoView({block:'nearest'});}
+function focusKi(){try{ki.focus({preventScroll:true})}catch(e){}}
+grid.addEventListener('click',e=>{const t=e.target.closest('.c.on');if(t)sel(t.dataset.k,true);});
+function draw(k){el[k].querySelector('.l').textContent=cells[k].val;}
+function startT(){if(t0||finished)return;t0=Date.now();tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.getElementById('tm').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);}
+function step(n){const w=curWord(),ks=wcells(w),i=ks.indexOf(pos)+n;if(i>=0&&i<ks.length){pos=ks[i];paint();}}
+function setLetter(ch){if(!pos||finished)return;startT();cells[pos].val=ch;el[pos].classList.remove('bad','rev');draw(pos);const w=curWord(),ks=wcells(w);const i=ks.indexOf(pos);const nx=ks.slice(i+1).find(k=>!cells[k].val);if(nx)pos=nx;else if(i<ks.length-1)pos=ks[i+1];paint();status();}
+function move(dr,dc){if(!pos)return;let {r,c}=cells[pos];for(let s=0;s<Math.max(R,C);s++){r+=dr;c+=dc;if(r<0||c<0||r>=R||c>=C)return;const k=key(r,c);if(cells[k]){dir=dc?'A':'D';sel(k);return;}}}
+function nextClue(b){const w=curWord();const ord=W.slice().sort((x,y)=>(x.d+x.n).localeCompare(y.d+y.n,undefined,{numeric:true}));let i=ord.indexOf(w)+(b?-1:1);i=(i+ord.length)%ord.length;selWord(ord[i].id);}
+ki.addEventListener('keydown',e=>{const k=e.key;
+if(k=='ArrowRight'){e.preventDefault();move(0,1)}else if(k=='ArrowLeft'){e.preventDefault();move(0,-1)}else if(k=='ArrowDown'){e.preventDefault();move(1,0)}else if(k=='ArrowUp'){e.preventDefault();move(-1,0)}
+else if(k=='Tab'){e.preventDefault();nextClue(e.shiftKey)}
+else if(k=='Backspace'){e.preventDefault();if(!pos||finished)return;if(cells[pos].val){cells[pos].val='';draw(pos)}else{step(-1);cells[pos].val='';draw(pos)}el[pos].classList.remove('bad');status();}
+else if(k=='Delete'){e.preventDefault();if(pos&&!finished){cells[pos].val='';draw(pos);status();}}
+else if(k==' '){e.preventDefault();if(pos)sel(pos,true)}
+else if(k.length==1&&/\p{L}/u.test(k)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setLetter(k.toLocaleUpperCase('tr-TR'));}});
+ki.addEventListener('input',()=>{const v=ki.value;ki.value='';const ch=[...v].pop();if(ch&&/\p{L}/u.test(ch))setLetter(ch.toLocaleUpperCase('tr-TR'));});
+function status(){let n=0;W.forEach(w=>{const ok=wcells(w).every(k=>cells[k].val==cells[k].ans);li[w.id].classList.toggle('solved',ok);if(ok)n++;});document.getElementById('pg').textContent=`${n} / ${W.length} sözcük`;
+if(n==W.length&&!finished){finished=true;clearInterval(tick);document.getElementById('board').classList.add('done');const used=Object.values(el).some(e=>e.classList.contains('rev'));document.getElementById('win').textContent=used?`Bulmaca tamamlandı (bazı harfler açılarak). Süre: ${document.getElementById('tm').textContent}`:`Tebrikler! Bulmacayı ${document.getElementById('tm').textContent} sürede tamamladınız.`;}}
+document.getElementById('bCheck').onclick=()=>{Object.keys(cells).forEach(k=>{const cl=cells[k];el[k].classList.toggle('bad',!!cl.val&&cl.val!=cl.ans);});focusKi();};
+function reveal(k){cells[k].val=cells[k].ans;draw(k);el[k].classList.remove('bad');el[k].classList.add('rev');}
+document.getElementById('bLetter').onclick=()=>{if(pos&&!finished){reveal(pos);status();paint();}focusKi();};
+document.getElementById('bWord').onclick=()=>{const w=curWord();if(w&&!finished){wcells(w).forEach(k=>{if(cells[k].val!=cells[k].ans)reveal(k)});status();paint();}focusKi();};
+const bAll=document.getElementById('bAll');let armed=false;
+bAll.onclick=()=>{if(finished)return;if(!armed){armed=true;bAll.textContent='Emin misiniz?';setTimeout(()=>{armed=false;bAll.textContent='Tümünü göster'},3000);return;}armed=false;bAll.textContent='Tümünü göster';Object.keys(cells).forEach(k=>{if(cells[k].val!=cells[k].ans)reveal(k)});status();};
+const bReset=document.getElementById('bReset');let armR=false;
+bReset.onclick=()=>{if(!armR){armR=true;bReset.textContent='Emin misiniz?';setTimeout(()=>{armR=false;bReset.textContent='Sıfırla'},3000);return;}armR=false;bReset.textContent='Sıfırla';Object.keys(cells).forEach(k=>{cells[k].val='';draw(k);el[k].classList.remove('bad','rev')});finished=false;clearInterval(tick);t0=null;document.getElementById('tm').textContent='00:00';document.getElementById('board').classList.remove('done');status();selWord(W.find(w=>w.d=='A').id);};
+status();const first=W.find(w=>w.d=='A');dir='A';pos=key(first.r,first.c);paint();
+}
+</script></body></html>
